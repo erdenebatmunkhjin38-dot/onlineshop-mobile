@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useScrollToTop } from '@react-navigation/native';
+import { useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -10,6 +11,7 @@ import {
 
 import { AppText } from '../components/AppText';
 import { TextField } from '../components/TextField';
+import type { Product } from '../api/types';
 import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '../data/mock-products';
 import { ProductCard } from '../features/catalog/ProductCard';
 import { radius, spacing, useTheme } from '../theme';
@@ -21,6 +23,10 @@ export function CatalogScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // Нэмэлт: үнээр эрэмбэлэх. undefined = эрэмбэлэхгүй
   const [sort, setSort] = useState<'asc' | 'desc'>();
+
+  // Нэмэлт: идэвхтэй байгаа «Дэлгүүр» табыг дахин дарахад жагсаалт дээшээ гүйлгэгдэнэ
+  const listRef = useRef<FlatList<Product>>(null);
+  useScrollToTop(listRef);
 
   // Клиент талд шүүнэ (Лаб 8-аас эхлэн сервер шүүнэ)
   const term = search.trim().toLowerCase();
@@ -50,6 +56,7 @@ export function CatalogScreen() {
 
   return (
     <FlatList
+      ref={listRef}
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.list}
       keyboardShouldPersistTaps="handled"
