@@ -1,29 +1,43 @@
-import { StyleSheet, Text, View } from 'react-native';
-
+import { StyleSheet, View } from 'react-native';
+ 
 import type { Product } from '../../api/types';
+import { AppText } from '../../components/AppText';
+import { ProductImage } from '../../components/ProductImage';
 import { formatMoney } from '../../lib/format';
-
-// Props-ийн хэлбэрийг төрлөөр тодорхойлно
-type ProductCardProps = {
-  product: Product;
-};
-
-/** Нэг бүтээгдэхүүний карт (статик). Лаб 4-д Flexbox, theme нэмнэ. */
-export function ProductCard({ product }: ProductCardProps) {
+import { radius, spacing, useTheme } from '../../theme';
+ 
+/** Зураг | мэдээлэл — Flexbox row. Лаб 7-д дарахад бүтээгдэхүүний дэлгэц нээгддэг болно. */
+export function ProductCard({ product }: { product: Product }) {
+  const theme = useTheme();
+ 
   return (
-    <View style={styles.card}>
-      <Text style={styles.name}>{product.name}</Text>
-      <Text>{product.category.name}</Text>
-      <Text style={styles.price}>{formatMoney(product.price)}</Text>
-      {/* Нөхцөлт render: нөөц дууссан үед л харагдана */}
-      {!product.inStock && <Text style={styles.soldOut}>Дууссан</Text>}
+    <View style={[styles.row, { backgroundColor: theme.card }]}>
+      <ProductImage url={product.imageUrl} size={72} />
+      <View style={styles.info}>
+        <AppText numberOfLines={2}>{product.name}</AppText>
+        <AppText variant="caption" tone="muted" numberOfLines={1}>
+          {product.category.name}
+        </AppText>
+        <View style={styles.priceRow}>
+          <AppText variant="subtitle">{formatMoney(product.price)}</AppText>
+          {!product.inStock && (
+            <AppText variant="caption" tone="danger">
+              Дууссан
+            </AppText>
+          )}
+        </View>
+      </View>
     </View>
   );
 }
-
+ 
 const styles = StyleSheet.create({
-  card: { padding: 16, borderRadius: 12, backgroundColor: '#F0F0F3' },
-  name: { fontSize: 16, fontWeight: '600' },
-  price: { fontWeight: '700' },
-  soldOut: { color: '#DC3E42' },
+  row: {
+    flexDirection: 'row', // зураг | мэдээлэл
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+  },
+  info: { flex: 1, gap: 2 }, // үлдсэн өргөнийг эзэлнэ
+  priceRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
 });
