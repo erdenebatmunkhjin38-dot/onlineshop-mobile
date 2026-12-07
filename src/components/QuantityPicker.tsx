@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { Button, StyleSheet, View } from 'react-native';
 
+import { AppText } from './AppText';
 type QuantityPickerProps = {
   /** Дээд хязгаар. Өгөхгүй бол хязгааргүй. */
   max?: number;
@@ -17,7 +18,8 @@ export function QuantityPicker({ max = Infinity }: QuantityPickerProps) {
         disabled={quantity <= 1}
         onPress={() => setQuantity(q => q - 1)}
       />
-      <Text style={styles.value}>{quantity}</Text>
+      <AppText style={styles.value}>{quantity}</AppText>
+    
       <Button
         title="+"
         disabled={quantity >= max}

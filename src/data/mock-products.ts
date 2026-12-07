@@ -36,7 +36,7 @@ export const MOCK_CATEGORIES = [books, laptops, food];
 export const MOCK_PRODUCTS: Product[] = [
   product(1, 'Clean Code', 89000, 30, books),
   product(2, 'Spring in Action', 120000, 12, books),
-  product(3, 'ThinkPad X1 Carbon', 5200000, 4, laptops),
+ product(3, 'ThinkPad X1 Carbon Gen 12 Intel Core Ultra 7 32GB RAM 1TB SSD', 5200000, 4, laptops),
   product(4, 'Цэвэр сүү 1л', 4500, 100, food),
   product(5, 'Алим 1кг', 7500, 0, food),
 ];
