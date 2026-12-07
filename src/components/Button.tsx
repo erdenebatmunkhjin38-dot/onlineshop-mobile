@@ -1,26 +1,29 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
- 
+
 import { radius, spacing, useTheme } from '../theme';
- 
+
 type ButtonProps = {
   title: string;
   onPress: () => void;
   /** primary — гол үйлдэл, secondary — туслах, danger — устгах/цуцлах */
   variant?: 'primary' | 'secondary' | 'danger';
+  /** sm — жижиг (картан дотор), md — энгийн */
+  size?: 'sm' | 'md';
   loading?: boolean;
   disabled?: boolean;
 };
- 
+
 export function Button({
   title,
   onPress,
   variant = 'primary',
+  size = 'md',
   loading,
   disabled,
 }: ButtonProps) {
   const theme = useTheme();
   const isDisabled = disabled || loading;
- 
+
   const backgroundColor = {
     primary: theme.primary,
     secondary: theme.card,
@@ -31,7 +34,7 @@ export function Button({
     secondary: theme.text,
     danger: theme.danger,
   }[variant];
- 
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,6 +43,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        styles[size],
         { backgroundColor },
         (pressed || isDisabled) && styles.dimmed,
       ]}
@@ -47,20 +51,23 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={color} />
       ) : (
-        <Text style={[styles.title, { color }]}>{title}</Text>
+        <Text style={[styles.title, size === 'sm' && styles.titleSm, { color }]}>
+          {title}
+        </Text>
       )}
     </Pressable>
   );
 }
- 
+
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  sm: { minHeight: 36, paddingHorizontal: spacing.md },
+  md: { minHeight: 48, paddingHorizontal: spacing.lg },
   title: { fontSize: 16, fontWeight: '600' },
+  titleSm: { fontSize: 14 },
   dimmed: { opacity: 0.6 },
 });

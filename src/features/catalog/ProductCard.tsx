@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
  
 import type { Product } from '../../api/types';
 import { AppText } from '../../components/AppText';
@@ -37,6 +37,16 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.md,
+    // Сүүдэр: iOS 4 shadow* property, Android ганц elevation тоо ашигладаг
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
+      },
+      android: { elevation: 3 },
+    }),
   },
   info: { flex: 1, gap: 2 }, // үлдсэн өргөнийг эзэлнэ
   priceRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
