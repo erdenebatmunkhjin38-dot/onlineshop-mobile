@@ -1,15 +1,20 @@
-import { SafeAreaView, StyleSheet } from 'react-native';
-
-import { CatalogScreen } from './src/screens/CatalogScreen';
-
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { StatusBar, useColorScheme } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+ 
+import { RootNavigator } from './src/navigation/RootNavigator';
+ 
 function App() {
+  const isDarkMode = useColorScheme() === 'dark';
+ 
   return (
-    <SafeAreaView style={styles.safe}>
-      <CatalogScreen />
-    </SafeAreaView>
+    <SafeAreaProvider>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+      <NavigationContainer theme={isDarkMode ? DarkTheme : DefaultTheme}>
+        <RootNavigator />
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({ safe: { flex: 1 } });
-
+ 
 export default App;

@@ -1,4 +1,5 @@
-import { Platform, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
  
 import type { Product } from '../../api/types';
 import { AppText } from '../../components/AppText';
@@ -6,12 +7,23 @@ import { ProductImage } from '../../components/ProductImage';
 import { formatMoney } from '../../lib/format';
 import { radius, spacing, useTheme } from '../../theme';
  
-/** Зураг | мэдээлэл — Flexbox row. Лаб 7-д дарахад бүтээгдэхүүний дэлгэц нээгддэг болно. */
+/** Каталогийн жагсаалтын нэг мөр. Дарахад бүтээгдэхүүний дэлгэц нээгдэнэ. */
 export function ProductCard({ product }: { product: Product }) {
   const theme = useTheme();
+  const navigation = useNavigation();
  
   return (
-    <View style={[styles.row, { backgroundColor: theme.card }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() =>
+        navigation.navigate('Product', { id: product.id, name: product.name })
+      }
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: theme.card },
+        pressed && styles.pressed,
+      ]}
+    >
       <ProductImage url={product.imageUrl} size={72} />
       <View style={styles.info}>
         <AppText numberOfLines={2}>{product.name}</AppText>
@@ -27,10 +39,10 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 }
- 
+
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row', // зураг | мэдээлэл
@@ -48,6 +60,7 @@ const styles = StyleSheet.create({
       android: { elevation: 3 },
     }),
   },
+  pressed: { opacity: 0.7 },
   info: { flex: 1, gap: 2 }, // үлдсэн өргөнийг эзэлнэ
   priceRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
 });
