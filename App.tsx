@@ -1,37 +1,39 @@
-import { SafeAreaView, ScrollView, StyleSheet } from 'react-native';
-
+import { useState } from 'react';
+import { SafeAreaView, StyleSheet } from 'react-native';
+ 
 import { AppText } from './src/components/AppText';
-import { QuantityPicker } from './src/components/QuantityPicker';
-import { MOCK_PRODUCTS } from './src/data/mock-products';
-import { ProductCard } from './src/features/catalog/ProductCard';
-import { formatMoney } from './src/lib/format';
-import { spacing, useTheme } from './src/theme';
-
-const totalCount = MOCK_PRODUCTS.reduce(sum => sum + 1, 0);
-const totalPrice = MOCK_PRODUCTS.reduce((sum, p) => sum + p.price, 0);
-
+import { Button } from './src/components/Button';
+import { QuantityStepper } from './src/components/QuantityStepper';
+import { Screen } from './src/components/Screen';
+import { TextField } from './src/components/TextField';
+ 
 function App() {
-  const theme = useTheme();
-
+  const [search, setSearch] = useState('');
+  const [quantity, setQuantity] = useState(1);
+ 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScrollView contentContainerStyle={styles.list}>
-        <AppText variant="title">Дэлгүүр</AppText>
-        <AppText variant="caption" tone="muted">
-          Нийт {totalCount} бүтээгдэхүүн · {formatMoney(totalPrice)}
-        </AppText>
-        {MOCK_PRODUCTS.map(p => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-        <QuantityPicker max={5} />
-      </ScrollView>
+    <SafeAreaView style={styles.safe}>
+      <Screen>
+        <TextField
+          label="Хайлт"
+          placeholder="Бүтээгдэхүүн хайх"
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        <AppText tone="muted">Та бичсэн: «{search}»</AppText>
+ 
+        {/* Controlled: утга нь App-ийн state-д, Stepper зөвхөн мэдэгдэнэ */}
+        <QuantityStepper value={quantity} max={5} onChange={setQuantity} />
+ 
+        <TextField label="Утас" keyboardType="phone-pad" error="Утасны дугаар буруу байна" />
+        <Button title="Цэвэрлэх" variant="secondary" onPress={() => setSearch('')} />
+      </Screen>
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  list: { padding: spacing.md, gap: spacing.sm },
-});
-
+ 
+const styles = StyleSheet.create({ safe: { flex: 1 } });
+ 
 export default App;
