@@ -1,22 +1,29 @@
 import { Image, StyleSheet, View } from 'react-native';
  
+import { imageUri } from '../lib/api-client';
 import { radius, useTheme } from '../theme';
  
 type ProductImageProps = {
-  /** Одоогоор бүтэн хаяг. Лаб 8-д backend-ийн /uploads/... хаягийг imageUri()-ээр хувиргана. */
   url: string | null;
+  /** Тоо бол дөрвөлжин (px), 'full' бол дэлгэцийн өргөнөөр */
   size: number | 'full';
 };
  
-/** Бүтээгдэхүүний зураг. Зураггүй бол саарал дөрвөлжин. */
+/** Бүтээгдэхүүний зураг. Зураггүй бол саарал дөрвөлжин харагдана. */
 export function ProductImage({ url, size }: ProductImageProps) {
   const theme = useTheme();
-  const sizeStyle = size === 'full' ? styles.full : { width: size, height: size };
+  const uri = imageUri(url);
+  const sizeStyle =
+    size === 'full' ? styles.full : { width: size, height: size };
  
   return (
     <View style={[styles.image, sizeStyle, { backgroundColor: theme.border }]}>
-      {url && (
-        <Image source={{ uri: url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      {uri && (
+        <Image
+          source={{ uri }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+        />
       )}
     </View>
   );
@@ -26,4 +33,3 @@ const styles = StyleSheet.create({
   image: { borderRadius: radius.sm, overflow: 'hidden' },
   full: { width: '100%', aspectRatio: 1 },
 });
-

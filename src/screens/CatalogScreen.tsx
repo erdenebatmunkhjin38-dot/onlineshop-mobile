@@ -1,6 +1,7 @@
 import { useScrollToTop } from '@react-navigation/native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -9,39 +10,79 @@ import {
   View,
 } from 'react-native';
 
+import type { Category, Product } from '../api/types';
 import { AppText } from '../components/AppText';
 import { TextField } from '../components/TextField';
-import type { Product } from '../api/types';
-import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '../data/mock-products';
 import { ProductCard } from '../features/catalog/ProductCard';
+import { catalogApi } from '../features/catalog/api';
 import { radius, spacing, useTheme } from '../theme';
 
+/**
+ * Лаб 6-ийн хайлт, ангилал, эрэмбийг backend-тэй холбосон хувилбар.
+ * Шүүлтийг одоо СЕРВЕР хийнэ: name, categoryId, sort-ийг query болгож илгээнэ.
+ * (Лаб 9-д hook болгож, хайлтад debounce нэмнэ.)
+ */
 export function CatalogScreen() {
   const theme = useTheme();
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<number>();
-  const [refreshing, setRefreshing] = useState(false);
-  // Нэмэлт: үнээр эрэмбэлэх. undefined = эрэмбэлэхгүй
   const [sort, setSort] = useState<'asc' | 'desc'>();
 
-  // Нэмэлт: идэвхтэй байгаа «Дэлгүүр» табыг дахин дарахад жагсаалт дээшээ гүйлгэгдэнэ
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Татахыг дахин эхлүүлэх тоолуур (pull-to-refresh)
+  const [reloadKey, setReloadKey] = useState(0);
+
   const listRef = useRef<FlatList<Product>>(null);
   useScrollToTop(listRef);
 
-  // Клиент талд шүүнэ (Лаб 8-аас эхлэн сервер шүүнэ)
-  const term = search.trim().toLowerCase();
-  const filtered = MOCK_PRODUCTS.filter(
-    p =>
-      p.name.toLowerCase().includes(term) &&
-      (categoryId === undefined || p.category.id === categoryId),
-  );
-  // sort() анхны массивыг өөрчилдөг тул [...] хуулбар дээр эрэмбэлнэ
-  const items =
-    sort === undefined
-      ? filtered
-      : [...filtered].sort((a, b) =>
-          sort === 'asc' ? a.price - b.price : b.price - a.price,
-        );
+  // Ангиллууд: анх нэг удаа
+  useEffect(() => {
+    catalogApi
+      .categories()
+      .then(setCategories)
+      .catch(() => setCategories([]));
+  }, []);
+
+  // Бүтээгдэхүүн: хайлт, ангилал, эрэмбэ өөрчлөгдөх бүрт дахин татна
+  useEffect(() => {
+    // Хуучин хүсэлтийн хариу шинийхийн дараа ирвэл үл тооно
+    let ignore = false;
+    setLoading(true);
+    setError(null);
+    catalogApi
+      .products({
+        name: search.trim() || undefined,
+        categoryId,
+        sort: sort ? `price,${sort}` : 'id,desc',
+        page: 0,
+        size: 20,
+      })
+      .then(page => {
+        if (!ignore) {
+          setProducts(page.content);
+          setTotal(page.totalElements);
+        }
+      })
+      .catch((e: Error) => {
+        if (!ignore) {
+          setError(e.message);
+        }
+      })
+      .finally(() => {
+        if (!ignore) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [search, categoryId, sort, reloadKey]);
 
   // Дарах бүрт: эрэмбэгүй → өсөх → буурах → эрэмбэгүй
   const toggleSort = () =>
@@ -51,8 +92,22 @@ export function CatalogScreen() {
 
   const onRefresh = () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 800); // сүлжээний хүсэлтийг дуурайна
+    setReloadKey(k => k + 1);
   };
+
+  // Ачаалж байх үед ч хайлтын талбар үлдэнэ (гар хаагдахгүй),
+  // тиймээс spinner, алдааг жагсаалтын «хоосон» хэсэгт харуулна.
+  const emptyContent = loading ? (
+    <ActivityIndicator style={styles.state} />
+  ) : error ? (
+    <AppText tone="danger" style={styles.state}>
+      {error}
+    </AppText>
+  ) : (
+    <AppText tone="muted" style={styles.state}>
+      Бүтээгдэхүүн олдсонгүй
+    </AppText>
+  );
 
   return (
     <FlatList
@@ -60,7 +115,7 @@ export function CatalogScreen() {
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.list}
       keyboardShouldPersistTaps="handled"
-      data={items}
+      data={loading || error ? [] : products}
       keyExtractor={product => String(product.id)}
       renderItem={({ item }) => <ProductCard product={item} />}
       ListHeaderComponent={
@@ -80,7 +135,7 @@ export function CatalogScreen() {
               selected={categoryId === undefined}
               onPress={() => setCategoryId(undefined)}
             />
-            {MOCK_CATEGORIES.map(c => (
+            {categories.map(c => (
               <Chip
                 key={c.id}
                 label={c.name}
@@ -94,14 +149,14 @@ export function CatalogScreen() {
               onPress={toggleSort}
             />
           </ScrollView>
-          <AppText variant="caption" tone="muted">
-            {items.length} бүтээгдэхүүн
-          </AppText>
+          {!loading && !error && (
+            <AppText variant="caption" tone="muted">
+              {total} бүтээгдэхүүн
+            </AppText>
+          )}
         </View>
       }
-      ListEmptyComponent={
-        <AppText tone="muted">Бүтээгдэхүүн олдсонгүй</AppText>
-      }
+      ListEmptyComponent={emptyContent}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
@@ -142,4 +197,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   selectedText: { color: '#FFFFFF' },
+  state: { marginTop: spacing.lg, textAlign: 'center' },
 });

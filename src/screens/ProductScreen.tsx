@@ -1,12 +1,13 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Pressable, Share } from 'react-native';
 
 import { AppText } from '../components/AppText';
 import { ProductImage } from '../components/ProductImage';
 import { Screen } from '../components/Screen';
 import { StateMessage } from '../components/StateMessage';
-import { MOCK_PRODUCTS } from '../data/mock-products';
+import { catalogApi } from '../features/catalog/api';
+import type { Product } from '../api/types';
 import { formatMoney } from '../lib/format';
 import type { RootStackParamList } from '../navigation/types';
 
@@ -14,9 +15,17 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Product'>;
 
 export function ProductScreen({ route, navigation }: Props) {
   // Параметрээс зөвхөн id авна. Өгөгдлийг дэлгэц өөрөө олно (Лаб 8-аас API-аас).
-  const p = MOCK_PRODUCTS.find(item => item.id === route.params.id);
-
-  // Нэмэлт: header-ийн баруун талд «Хуваалцах» товч.
+  const [p, setP] = useState<Product | null>(null);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+  catalogApi
+    .product(route.params.id)
+    .then(product => setP(product))
+    .catch((e: Error) => setError(e.message))
+    .finally(() => setLoading(false));
+}, [route.params.id]);
+// Нэмэлт: header-ийн баруун талд «Хуваалцах» товч.
   // useLayoutEffect: дэлгэц зурагдахаас өмнө header-ийг тохируулна (анивчихгүй).
   // Hook-ийг заавал доорх `if (!p) return`-аас өмнө дуудна.
   useLayoutEffect(() => {
@@ -26,7 +35,12 @@ export function ProductScreen({ route, navigation }: Props) {
       });
     }
   }, [navigation, p]);
-
+if (loading) {
+  return <StateMessage kind="loading" />;
+}
+if (error) {
+  return <StateMessage kind="empty" message={error} />;
+}
   if (!p) {
     return <StateMessage kind="empty" message="Бүтээгдэхүүн олдсонгүй" />;
   }
